@@ -20,9 +20,9 @@ let fixtureServer;
 /** Set in main() — used to recover popup extension context if chrome.runtime is lost mid-run. */
 let extensionContext = { extensionId: null, timeout: 60000 };
 
-/** Poll-recovery rearm: arm → NAV_FAILED clears lock → re-arm can slip past 18s on cloud VMs. */
-const POLL_RECOVERY_ARM_WAIT_MS = 3000;
-const POLL_RECOVERY_STATUS_CYCLES = 44;
+/** Poll-recovery rearm: arm → NAV_FAILED clears lock → re-arm. Wait past notifyTargetTabsMonitorChanged re-ping (4200ms) + fixture ATC fail-safe. */
+const POLL_RECOVERY_ARM_WAIT_MS = 5500;
+const POLL_RECOVERY_STATUS_CYCLES = 56;
 const POLL_RECOVERY_STATUS_INTERVAL_MS = 500;
 
 function normalizeProductUrl(url) {

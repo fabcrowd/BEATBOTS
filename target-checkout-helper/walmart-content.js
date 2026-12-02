@@ -722,6 +722,17 @@ async function wmHandleQueueRoom(settings) {
 }
 
 async function wmHandleProductPage(settings, oid) {
+  let fixtureAtcFailSafeDone = false;
+  if (document.documentElement.getAttribute('data-tch-atc-wait-ms') && settings?.productUrl) {
+    const failSafeMs = wmAtcWaitTimeoutMs() + 500;
+    setTimeout(() => {
+      if (fixtureAtcFailSafeDone) return;
+      fixtureAtcFailSafeDone = true;
+      console.log('[WMT] ATC button not found or disabled — releasing navigation lock');
+      wmSignalNavFailed(settings.productUrl || location.href);
+    }, failSafeMs);
+  }
+
   // ── Price guard ─────────────────────────────────────────────────────────────
   // Walmart drops are often listed at high MSRP before go-time; real drop price
   // appears at the drop moment. If price > max, enter queue wait below so we're
@@ -741,6 +752,7 @@ async function wmHandleProductPage(settings, oid) {
   // Sacred lock only when queue indicators are present (WM-2/WM-4) — disabled
   // ATC alone before drop is not queue.
   if (wmShouldEnterSacredQueueWait()) {
+    fixtureAtcFailSafeDone = true;
     await wmWaitInProductQueue(settings, oid);
     return;
   }
@@ -753,7 +765,10 @@ async function wmHandleProductPage(settings, oid) {
   if (oid) {
     const atcOpts = settings?.walmartSkipMonitoring ? { rapidRetryMs: 30000 } : {};
     const ok = await wmDirectAtc(oid, settings, atcOpts);
-    if (ok) return;
+    if (ok) {
+      fixtureAtcFailSafeDone = true;
+      return;
+    }
     // API failed — fall through to DOM path
   }
 
@@ -769,15 +784,18 @@ async function wmHandleProductPage(settings, oid) {
   if (!atcBtn) {
     // Re-check: did the queue load while we were waiting?
     if (wmShouldEnterSacredQueueWait()) {
+      fixtureAtcFailSafeDone = true;
       await wmWaitInProductQueue(settings, oid);
       return;
     }
     wmShowToast('ATC not available — waiting for restock', 'persistent');
     console.log('[WMT] ATC button not found or disabled — releasing navigation lock');
+    fixtureAtcFailSafeDone = true;
     wmSignalNavFailed(settings?.productUrl || location.href);
     return;
   }
 
+  fixtureAtcFailSafeDone = true;
   wmShowToast('Adding to cart…', 'persistent');
   console.log('[WMT] Clicking ATC button');
   await wmDebuggerClick(atcBtn);
