@@ -4045,52 +4045,13 @@ function runTgtCartRepeatedNavFailedOfflineTests() {
  * Target: cross-page cart checkout-missing repeated NAV_FAILED, no sacred lock.
  */
 function runTgtCartCrossRepeatedNavFailedOfflineTests() {
-  const cartCrossFixture = fs.readFileSync(
-    path.resolve(__dirname, 'fixtures/target-cart-no-checkout-cross.html'),
-    'utf8'
-  );
-  assert.match(
-    cartCrossFixture,
-    /data-tch-fixture="target-cart-no-checkout-cross"/,
-    'tgt-cart-cross-repeated-nav-failed: cross-page cart fixture marker'
-  );
-
-  const crossMonitor = 'https://www.target.com/p/mock-cart-cross-monitor/A-880088';
-  const normCrossMonitor = normalizeProductUrl(crossMonitor);
-  const normCrossTab = normalizeProductUrl('https://www.target.com/cart/no-checkout-cross');
-
-  for (let i = 0; i < 3; i++) {
-    const inQueueUrls = new Set();
-    const navigationLock = new Set([normCrossMonitor]);
-    applyNavFailed(navigationLock, inQueueUrls, { type: 'NAV_FAILED', url: crossMonitor });
-    assert.equal(
-      inQueueUrls.size,
-      0,
-      `tgt-cart-cross-repeated-nav-failed cycle ${i + 1}: must not arm inQueueUrls`
-    );
-    assert.ok(
-      !navigationLock.has(normCrossMonitor),
-      `tgt-cart-cross-repeated-nav-failed cycle ${i + 1}: must clear navigationLock`
-    );
-    assert.ok(
-      !pollWouldSkipNavigation(normCrossMonitor, inQueueUrls, navigationLock),
-      `tgt-cart-cross-repeated-nav-failed cycle ${i + 1}: allows poll retry (no sacred lock)`
-    );
-    assert.notEqual(
-      normCrossMonitor,
-      normCrossTab,
-      `tgt-cart-cross-repeated-nav-failed cycle ${i + 1}: monitor productUrl must differ from tab URL`
-    );
-    assert.ok(
-      !inQueueUrls.has(normCrossTab),
-      `tgt-cart-cross-repeated-nav-failed cycle ${i + 1}: tab URL must not be sacred lock key`
-    );
-  }
-
-  const crossWmSacredLock = new Set([normCrossMonitor]);
-  assert.ok(
-    pollWouldSkipNavigation(normCrossMonitor, crossWmSacredLock, new Set()),
-    'tgt-cart-cross-repeated-nav-failed: contrast WM-5 — sacred lock would block poll; cart checkout-missing does not arm it'
+  const label = 'tgt-cart-cross-repeated-nav-failed';
+  assertTgtCartCrossFixtureMarker(label);
+  assertTgtCrossPageRepeatedNavFailedScenario(
+    'https://www.target.com/p/mock-cart-cross-monitor/A-880088',
+    'https://www.target.com/cart/no-checkout-cross',
+    label,
+    'cart checkout-missing does not arm it'
   );
 }
 
@@ -4296,6 +4257,54 @@ function assertTgtReviewCrossPollRecoveryRearmSource(label) {
   assertTgtPollRecoveryRearmSource();
 }
 
+function assertTgtSigninCrossFixtureMarker(label) {
+  const signinCrossFixture = fs.readFileSync(
+    path.resolve(__dirname, 'fixtures/target-checkout-signin-cross.html'),
+    'utf8'
+  );
+  assert.match(
+    signinCrossFixture,
+    /data-tch-fixture="target-checkout-signin-cross"/,
+    `${label}: cross-page signin gate fixture marker`
+  );
+}
+
+function assertTgtSigninCrossPollRecoveryRearmSource(label) {
+  assertTgtSigninCrossFixtureMarker(label);
+  const targetSrc = fs.readFileSync(
+    path.resolve(__dirname, '../../target-checkout-helper/content.js'),
+    'utf8'
+  );
+  assert.match(targetSrc, /handleCheckoutPendingStep/, `${label}: handleCheckoutPendingStep in source`);
+  assertTgtPollRecoveryRearmSource();
+}
+
+function assertTgtCartCrossFixtureMarker(label) {
+  const cartCrossFixture = fs.readFileSync(
+    path.resolve(__dirname, 'fixtures/target-cart-no-checkout-cross.html'),
+    'utf8'
+  );
+  assert.match(
+    cartCrossFixture,
+    /data-tch-fixture="target-cart-no-checkout-cross"/,
+    `${label}: cross-page cart fixture marker`
+  );
+}
+
+function assertTgtCartCrossPollRecoveryRearmSource(label) {
+  assertTgtCartCrossFixtureMarker(label);
+  const targetSrc = fs.readFileSync(
+    path.resolve(__dirname, '../../target-checkout-helper/content.js'),
+    'utf8'
+  );
+  assert.match(
+    targetSrc,
+    /Checkout button not found on cart page — releasing navigation lock/,
+    `${label}: cart checkout-missing log in source`
+  );
+  assertTgtPollRecoveryRearmSource();
+}
+
 function assertTgtCrossPageRepeatedNavFailedScenario(monitorProductUrl, tabUrl, label, contrastTail) {
   const normMonitorUrl = normalizeProductUrl(monitorProductUrl);
   const normTabUrl = normalizeProductUrl(tabUrl);
@@ -4406,52 +4415,13 @@ function runTgtSigninRepeatedNavFailedOfflineTests() {
  * Target: cross-page signin gate repeated NAV_FAILED, no sacred lock.
  */
 function runTgtSigninCrossRepeatedNavFailedOfflineTests() {
-  const signinCrossFixture = fs.readFileSync(
-    path.resolve(__dirname, 'fixtures/target-checkout-signin-cross.html'),
-    'utf8'
-  );
-  assert.match(
-    signinCrossFixture,
-    /data-tch-fixture="target-checkout-signin-cross"/,
-    'tgt-signin-cross-repeated-nav-failed: cross-page signin gate fixture marker'
-  );
-
-  const crossMonitor = 'https://www.target.com/p/mock-signin-cross-monitor/A-880097';
-  const normCrossMonitor = normalizeProductUrl(crossMonitor);
-  const normCrossTab = normalizeProductUrl('https://www.target.com/checkout/signin-gate-cross');
-
-  for (let i = 0; i < 3; i++) {
-    const inQueueUrls = new Set();
-    const navigationLock = new Set([normCrossMonitor]);
-    applyNavFailed(navigationLock, inQueueUrls, { type: 'NAV_FAILED', url: crossMonitor });
-    assert.equal(
-      inQueueUrls.size,
-      0,
-      `tgt-signin-cross-repeated-nav-failed cycle ${i + 1}: must not arm inQueueUrls`
-    );
-    assert.ok(
-      !navigationLock.has(normCrossMonitor),
-      `tgt-signin-cross-repeated-nav-failed cycle ${i + 1}: must clear navigationLock`
-    );
-    assert.ok(
-      !pollWouldSkipNavigation(normCrossMonitor, inQueueUrls, navigationLock),
-      `tgt-signin-cross-repeated-nav-failed cycle ${i + 1}: allows poll retry (no sacred lock)`
-    );
-    assert.notEqual(
-      normCrossMonitor,
-      normCrossTab,
-      `tgt-signin-cross-repeated-nav-failed cycle ${i + 1}: monitor productUrl must differ from tab URL`
-    );
-    assert.ok(
-      !inQueueUrls.has(normCrossTab),
-      `tgt-signin-cross-repeated-nav-failed cycle ${i + 1}: tab URL must not be sacred lock key`
-    );
-  }
-
-  const crossWmSacredLock = new Set([normCrossMonitor]);
-  assert.ok(
-    pollWouldSkipNavigation(normCrossMonitor, crossWmSacredLock, new Set()),
-    'tgt-signin-cross-repeated-nav-failed: contrast WM-5 — sacred lock would block poll; signin gate does not arm it'
+  const label = 'tgt-signin-cross-repeated-nav-failed';
+  assertTgtSigninCrossFixtureMarker(label);
+  assertTgtCrossPageRepeatedNavFailedScenario(
+    'https://www.target.com/p/mock-signin-cross-monitor/A-880097',
+    'https://www.target.com/checkout/signin-gate-cross',
+    label,
+    'signin gate does not arm it'
   );
 }
 
@@ -4571,15 +4541,7 @@ function runTgtCartLivePollCycleOfflineTests() {
  * FIX-3 parity for tgt-cart-live-poll-cycle on /cart/no-checkout-cross named tag.
  */
 function runTgtCartCrossLivePollCycleOfflineTests() {
-  const cartCrossFixture = fs.readFileSync(
-    path.resolve(__dirname, 'fixtures/target-cart-no-checkout-cross.html'),
-    'utf8'
-  );
-  assert.match(
-    cartCrossFixture,
-    /data-tch-fixture="target-cart-no-checkout-cross"/,
-    'tgt-cart-cross-live-poll-cycle: cross-page cart fixture marker'
-  );
+  assertTgtCartCrossFixtureMarker('tgt-cart-cross-live-poll-cycle');
   assertTgtLivePollCycleScenario(
     'https://www.target.com/p/mock-cart-cross-monitor/A-880088',
     'cross-page cart checkout-missing (tgt-cart-live-poll-cycle)',
@@ -4651,15 +4613,7 @@ function runTgtSigninLivePollCycleOfflineTests() {
  * FIX-3 parity for tgt-signin-live-poll-cycle on /checkout/signin-gate-cross named tag.
  */
 function runTgtSigninCrossLivePollCycleOfflineTests() {
-  const signinCrossFixture = fs.readFileSync(
-    path.resolve(__dirname, 'fixtures/target-checkout-signin-cross.html'),
-    'utf8'
-  );
-  assert.match(
-    signinCrossFixture,
-    /data-tch-fixture="target-checkout-signin-cross"/,
-    'tgt-signin-cross-live-poll-cycle: cross-page signin gate fixture marker'
-  );
+  assertTgtSigninCrossFixtureMarker('tgt-signin-cross-live-poll-cycle');
   assertTgtLivePollCycleScenario(
     'https://www.target.com/p/mock-signin-cross-monitor/A-880097',
     'cross-page signin gate (tgt-signin-live-poll-cycle)',
@@ -4840,23 +4794,27 @@ function runTgtReviewCrossPollRecoveryRearmOfflineTests() {
  */
 function runTgtSigninPollRecoveryRearmOfflineTests() {
   assertTgtPollRecoveryRearmSource();
-  const scenarios = [
-    {
-      label: 'signin gate (tgt-poll-recovery-rearm)',
-      monitorProductUrl: 'https://www.target.com/p/mock-product',
-      recoveryProductUrl: 'https://www.target.com/p/mock-signin-recovery/A-880099',
-      tabUrl: 'https://www.target.com/checkout/signin-gate',
-    },
-    {
-      label: 'cross-page signin gate (tgt-signin-cross-poll-recovery)',
-      monitorProductUrl: 'https://www.target.com/p/mock-signin-cross-monitor/A-880097',
-      recoveryProductUrl: 'https://www.target.com/p/mock-signin-cross-recovery/A-880098',
-      tabUrl: 'https://www.target.com/checkout/signin-gate-cross',
-    },
-  ];
-  for (const { label, monitorProductUrl, recoveryProductUrl, tabUrl } of scenarios) {
-    assertTgtPollRecoveryRearm(monitorProductUrl, recoveryProductUrl, label, tabUrl);
-  }
+  assertTgtPollRecoveryRearm(
+    'https://www.target.com/p/mock-product',
+    'https://www.target.com/p/mock-signin-recovery/A-880099',
+    'signin gate (tgt-poll-recovery-rearm)',
+    'https://www.target.com/checkout/signin-gate'
+  );
+}
+
+/**
+ * FIX-3 parity for tgt-signin-cross-poll-recovery named tag.
+ * Target: cross-page signin gate NAV_FAILED → poll re-arms on recovery product, no sacred lock.
+ */
+function runTgtSigninCrossPollRecoveryRearmOfflineTests() {
+  const label = 'tgt-signin-cross-poll-recovery';
+  assertTgtSigninCrossPollRecoveryRearmSource(label);
+  assertTgtPollRecoveryRearm(
+    'https://www.target.com/p/mock-signin-cross-monitor/A-880097',
+    'https://www.target.com/p/mock-signin-cross-recovery/A-880098',
+    label,
+    'https://www.target.com/checkout/signin-gate-cross'
+  );
 }
 
 /**
@@ -4864,23 +4822,27 @@ function runTgtSigninPollRecoveryRearmOfflineTests() {
  */
 function runTgtCartPollRecoveryRearmOfflineTests() {
   assertTgtPollRecoveryRearmSource();
-  const scenarios = [
-    {
-      label: 'cart checkout-missing (tgt-cart-checkout-missing)',
-      monitorProductUrl: 'https://www.target.com/p/-/A-88888888',
-      recoveryProductUrl: 'https://www.target.com/p/-/A-77777777',
-      tabUrl: 'https://www.target.com/cart/no-checkout',
-    },
-    {
-      label: 'cross-page cart checkout-missing (tgt-cart-cross-poll-recovery)',
-      monitorProductUrl: 'https://www.target.com/p/mock-cart-cross-monitor/A-880088',
-      recoveryProductUrl: 'https://www.target.com/p/mock-cart-cross-recovery/A-880089',
-      tabUrl: 'https://www.target.com/cart/no-checkout-cross',
-    },
-  ];
-  for (const { label, monitorProductUrl, recoveryProductUrl, tabUrl } of scenarios) {
-    assertTgtPollRecoveryRearm(monitorProductUrl, recoveryProductUrl, label, tabUrl);
-  }
+  assertTgtPollRecoveryRearm(
+    'https://www.target.com/p/-/A-88888888',
+    'https://www.target.com/p/-/A-77777777',
+    'cart checkout-missing (tgt-cart-poll-recovery-rearm)',
+    'https://www.target.com/cart/no-checkout'
+  );
+}
+
+/**
+ * FIX-3 parity for tgt-cart-cross-poll-recovery named tag.
+ * Target: cross-page cart checkout-missing NAV_FAILED → poll re-arms on recovery product, no sacred lock.
+ */
+function runTgtCartCrossPollRecoveryRearmOfflineTests() {
+  const label = 'tgt-cart-cross-poll-recovery';
+  assertTgtCartCrossPollRecoveryRearmSource(label);
+  assertTgtPollRecoveryRearm(
+    'https://www.target.com/p/mock-cart-cross-monitor/A-880088',
+    'https://www.target.com/p/mock-cart-cross-recovery/A-880089',
+    label,
+    'https://www.target.com/cart/no-checkout-cross'
+  );
 }
 
 /**
@@ -9046,7 +9008,9 @@ async function main() {
   runTgtReviewPollRecoveryRearmOfflineTests();
   runTgtReviewCrossPollRecoveryRearmOfflineTests();
   runTgtSigninPollRecoveryRearmOfflineTests();
+  runTgtSigninCrossPollRecoveryRearmOfflineTests();
   runTgtCartPollRecoveryRearmOfflineTests();
+  runTgtCartCrossPollRecoveryRearmOfflineTests();
   runTgtCheckoutSpaPollRecoveryRearmOfflineTests();
   runTgt4CheckoutSigninElementOfflineTests();
   runTgt4CheckoutSpaTimeoutElementOfflineTests();
@@ -9478,7 +9442,7 @@ async function main() {
   assert.ok(tch.some((l) => l.includes('[TCH] init')), 'Target [TCH] init after popup save flow');
 
   console.log(
-    'FUNCTIONAL PASS: nav-failed-releases-lock + no-sacred-lock + sacred-lock + mon3-live-poll-cycle + wm4-no-producturl + wm5-sacred-survives-nav-failed + wm5-sacred-repeated-nav-failed + wm4-poll-recovery-rearm + wm5-poll-recovery-rearm + wm5-pre-timeout-live-poll-cycle + wm5-checkout-spa-timeout-clears-sacred-lock + wm5-checkout-spa-live-poll-cycle + wm5-checkout-spa-cross-live-poll-cycle + wm5-product-queue-cross-live-poll-cycle + wm4-qp-cross-live-poll-cycle + wm4-checkout-cross-live-poll-cycle + wm2-repeated-nav-failed + wm2-live-poll-cycle + wm6-repeated-nav-failed + wm6-cart-repeated-nav-failed + wm6-cart-cross-repeated-nav-failed + wm6-checkout-spa-repeated-nav-failed + wm6-checkout-spa-cross-repeated-nav-failed + wm6-live-poll-cycle + wm6-poll-recovery-rearm + wm6-cart-checkout-missing + wm6-missing-atc-element + wm6-price-guard-timeout + wm6-checkout-spa-timeout + px-timeout-nav-failed + px-timeout-ms-override + wm7-offer-id-ready + tgt-repeated-nav-failed + tgt-live-poll-cycle + tgt-cart-checkout-missing + tgt-poll-recovery-rearm + tgt-checkout-signin + tgt4-checkout-spa-timeout + tgt4-live-poll-cycle + tgt4-review-cross-live-poll-cycle + tgt-review-cross-poll-recovery + tgt-review-cross-repeated-nav-failed + sc3-disabled-atc + sc3-disabled-atc-cross + sc6-restock + sc6-restock-cross + sc6-restock-live-poll-cycle + sc6-restock-cross-live-poll-cycle + sc6-restock-cross-repeated-nav-failed + sc6-restock-poll-recovery + sc6-cart-live-poll-cycle + sc6-cart-cross-live-poll-cycle + sc6-cart-cross-repeated-nav-failed + sc6-cart-cross-poll-recovery + sc6-invisible-atc-cross-poll-recovery + sc6-invisible-atc-poll-recovery + sc6-restock-cross-poll-recovery + sc6-checkout-spa-cross-poll-recovery + sc6-checkout-spa-poll-recovery-rearm + sc6-checkout-spa-live-poll-cycle + sc6-checkout-spa-cross-live-poll-cycle + sc6-checkout-spa-repeated-nav-failed + sc6-checkout-spa-cross-repeated-nav-failed + sc4-review-cross-poll-recovery + sc4-review-cross-live-poll-cycle + sc4-review-cross-repeated-nav-failed + sc6-invisible-atc + sc6-invisible-atc-cross + sc6-invisible-atc-live-poll-cycle + sc6-invisible-atc-cross-live-poll-cycle + sc6-invisible-atc-cross-repeated-nav-failed + sc5-repeated-atc-success + sc4-manual-review + sc4-shipping-payment-review + sc2-cart-checkout + sc2-cart-live-poll-cycle + sc2-cart-checkout-missing + sc2-cart-poll-recovery-rearm + sc2-cart-cross-poll-recovery + sc2-cart-repeated-nav-failed + sc2-cart-cross-repeated-nav-failed + sc3-poll-recovery-rearm + sc3-disabled-atc-live-poll-cycle + sc3-disabled-atc-cross-live-poll-cycle + sc3-disabled-atc-cross-poll-recovery + sc6-disabled-atc-cross-repeated-nav-failed + sc4-live-poll-cycle + sc4-poll-recovery-rearm + sc4-checkout-spa-timeout + sc4-checkout-spa-cross-timeout + sc4-repeated-nav-failed + sc4-checkout-spa-cross-repeated-nav-failed + sc6-restock-repeated-nav-failed + sc6-invisible-atc-repeated-nav-failed + sc6-disabled-atc-repeated-nav-failed + sc6-cart-repeated-nav-failed + background messages + popup toggle/save + Target content script'
+    'FUNCTIONAL PASS: nav-failed-releases-lock + no-sacred-lock + sacred-lock + mon3-live-poll-cycle + wm4-no-producturl + wm5-sacred-survives-nav-failed + wm5-sacred-repeated-nav-failed + wm4-poll-recovery-rearm + wm5-poll-recovery-rearm + wm5-pre-timeout-live-poll-cycle + wm5-checkout-spa-timeout-clears-sacred-lock + wm5-checkout-spa-live-poll-cycle + wm5-checkout-spa-cross-live-poll-cycle + wm5-product-queue-cross-live-poll-cycle + wm4-qp-cross-live-poll-cycle + wm4-checkout-cross-live-poll-cycle + wm2-repeated-nav-failed + wm2-live-poll-cycle + wm6-repeated-nav-failed + wm6-cart-repeated-nav-failed + wm6-cart-cross-repeated-nav-failed + wm6-checkout-spa-repeated-nav-failed + wm6-checkout-spa-cross-repeated-nav-failed + wm6-live-poll-cycle + wm6-poll-recovery-rearm + wm6-cart-checkout-missing + wm6-missing-atc-element + wm6-price-guard-timeout + wm6-checkout-spa-timeout + px-timeout-nav-failed + px-timeout-ms-override + wm7-offer-id-ready + tgt-repeated-nav-failed + tgt-live-poll-cycle + tgt-cart-checkout-missing + tgt-poll-recovery-rearm + tgt-checkout-signin + tgt4-checkout-spa-timeout + tgt4-live-poll-cycle + tgt4-review-cross-live-poll-cycle + tgt-review-cross-poll-recovery + tgt-signin-cross-poll-recovery + tgt-cart-cross-poll-recovery + tgt-review-cross-repeated-nav-failed + sc3-disabled-atc + sc3-disabled-atc-cross + sc6-restock + sc6-restock-cross + sc6-restock-live-poll-cycle + sc6-restock-cross-live-poll-cycle + sc6-restock-cross-repeated-nav-failed + sc6-restock-poll-recovery + sc6-cart-live-poll-cycle + sc6-cart-cross-live-poll-cycle + sc6-cart-cross-repeated-nav-failed + sc6-cart-cross-poll-recovery + sc6-invisible-atc-cross-poll-recovery + sc6-invisible-atc-poll-recovery + sc6-restock-cross-poll-recovery + sc6-checkout-spa-cross-poll-recovery + sc6-checkout-spa-poll-recovery-rearm + sc6-checkout-spa-live-poll-cycle + sc6-checkout-spa-cross-live-poll-cycle + sc6-checkout-spa-repeated-nav-failed + sc6-checkout-spa-cross-repeated-nav-failed + sc4-review-cross-poll-recovery + sc4-review-cross-live-poll-cycle + sc4-review-cross-repeated-nav-failed + sc6-invisible-atc + sc6-invisible-atc-cross + sc6-invisible-atc-live-poll-cycle + sc6-invisible-atc-cross-live-poll-cycle + sc6-invisible-atc-cross-repeated-nav-failed + sc5-repeated-atc-success + sc4-manual-review + sc4-shipping-payment-review + sc2-cart-checkout + sc2-cart-live-poll-cycle + sc2-cart-checkout-missing + sc2-cart-poll-recovery-rearm + sc2-cart-cross-poll-recovery + sc2-cart-repeated-nav-failed + sc2-cart-cross-repeated-nav-failed + sc3-poll-recovery-rearm + sc3-disabled-atc-live-poll-cycle + sc3-disabled-atc-cross-live-poll-cycle + sc3-disabled-atc-cross-poll-recovery + sc6-disabled-atc-cross-repeated-nav-failed + sc4-live-poll-cycle + sc4-poll-recovery-rearm + sc4-checkout-spa-timeout + sc4-checkout-spa-cross-timeout + sc4-repeated-nav-failed + sc4-checkout-spa-cross-repeated-nav-failed + sc6-restock-repeated-nav-failed + sc6-invisible-atc-repeated-nav-failed + sc6-disabled-atc-repeated-nav-failed + sc6-cart-repeated-nav-failed + background messages + popup toggle/save + Target content script'
   );
 }
 
