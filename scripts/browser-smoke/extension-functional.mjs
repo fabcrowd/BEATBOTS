@@ -6437,6 +6437,18 @@ function assertSc4ReviewCrossFixtureMarker(label) {
   );
 }
 
+function assertSc4CheckoutSpaFixtureMarker(label) {
+  const checkoutSpaFixture = fs.readFileSync(
+    path.resolve(__dirname, 'fixtures/samsclub-checkout-spa-timeout.html'),
+    'utf8'
+  );
+  assert.match(
+    checkoutSpaFixture,
+    /data-tch-fixture="samsclub-checkout-spa-timeout"/,
+    `${label}: checkout SPA stall fixture marker`
+  );
+}
+
 function assertSc4CheckoutSpaCrossFixtureMarker(label) {
   const checkoutSpaCrossFixture = fs.readFileSync(
     path.resolve(__dirname, 'fixtures/samsclub-checkout-spa-cross.html'),
@@ -6582,52 +6594,14 @@ function runSc4CheckoutSpaCrossRepeatedNavFailedOfflineTests() {
  * Sam's Club SC-6: cross-page checkout SPA timeout repeated SAMS_NAV_FAILED, no sacred lock.
  */
 function runSc6CheckoutSpaCrossRepeatedNavFailedOfflineTests() {
-  const checkoutSpaCrossFixture = fs.readFileSync(
-    path.resolve(__dirname, 'fixtures/samsclub-checkout-spa-cross.html'),
-    'utf8'
-  );
-  assert.match(
-    checkoutSpaCrossFixture,
-    /data-tch-fixture="samsclub-checkout-spa-cross"/,
-    'sc6-checkout-spa-cross-repeated-nav-failed: cross-page checkout SPA fixture marker'
-  );
-
-  const crossMonitor = 'https://www.samsclub.com/p/mock-checkout-spa-cross-monitor/796';
-  const normCrossMonitor = normalizeProductUrl(crossMonitor);
-  const normCrossTab = normalizeProductUrl('https://www.samsclub.com/checkout/spa-stall-cross');
-
-  for (let i = 0; i < 3; i++) {
-    const inQueueUrls = new Set();
-    const navigationLock = new Set([normCrossMonitor]);
-    applyNavFailed(navigationLock, inQueueUrls, { type: 'SAMS_NAV_FAILED', url: crossMonitor });
-    assert.equal(
-      inQueueUrls.size,
-      0,
-      `sc6-checkout-spa-cross-repeated-nav-failed cycle ${i + 1}: must not arm inQueueUrls`
-    );
-    assert.ok(
-      !navigationLock.has(normCrossMonitor),
-      `sc6-checkout-spa-cross-repeated-nav-failed cycle ${i + 1}: must clear navigationLock`
-    );
-    assert.ok(
-      !pollWouldSkipNavigation(normCrossMonitor, inQueueUrls, navigationLock),
-      `sc6-checkout-spa-cross-repeated-nav-failed cycle ${i + 1}: allows poll retry (no sacred lock)`
-    );
-    assert.notEqual(
-      normCrossMonitor,
-      normCrossTab,
-      `sc6-checkout-spa-cross-repeated-nav-failed cycle ${i + 1}: monitor productUrl must differ from tab URL`
-    );
-    assert.ok(
-      !inQueueUrls.has(normCrossTab),
-      `sc6-checkout-spa-cross-repeated-nav-failed cycle ${i + 1}: tab URL must not be sacred lock key`
-    );
-  }
-
-  const crossWmSacredLock = new Set([normCrossMonitor]);
-  assert.ok(
-    pollWouldSkipNavigation(normCrossMonitor, crossWmSacredLock, new Set()),
-    'sc6-checkout-spa-cross-repeated-nav-failed: contrast WM-5 — sacred lock would block poll; checkout SPA timeout does not arm it'
+  const label = 'sc6-checkout-spa-cross-repeated-nav-failed';
+  assertSc4CheckoutSpaCrossFixtureMarker(label);
+  assertSc4CheckoutSpaStallTimeoutSource();
+  assertSc4CrossPageRepeatedNavFailedScenario(
+    'https://www.samsclub.com/p/mock-checkout-spa-cross-monitor/796',
+    'https://www.samsclub.com/checkout/spa-stall-cross',
+    label,
+    'checkout SPA timeout does not arm it'
   );
 }
 
@@ -8368,55 +8342,14 @@ function runSc6CartRepeatedNavFailedOfflineTests() {
  * Sam's Club SC-4: checkout SPA timeout repeated SAMS_NAV_FAILED, no sacred lock.
  */
 function runSc4CheckoutSpaRepeatedNavFailedOfflineTests() {
-  const checkoutSpaFixture = fs.readFileSync(
-    path.resolve(__dirname, 'fixtures/samsclub-checkout-spa-timeout.html'),
-    'utf8'
-  );
-  assert.match(
-    checkoutSpaFixture,
-    /data-tch-fixture="samsclub-checkout-spa-timeout"/,
-    'sc4-repeated-nav-failed: checkout SPA stall fixture marker'
-  );
-
+  const label = 'sc4-repeated-nav-failed';
+  assertSc4CheckoutSpaFixtureMarker(label);
   assertSc4CheckoutSpaStallTimeoutSource();
-
-  const monitorProductUrl = 'https://www.samsclub.com/p/mock-checkout-spa-stall/793';
-  const tabUrl = 'https://www.samsclub.com/checkout/spa-stall';
-  const normMonitorUrl = normalizeProductUrl(monitorProductUrl);
-  const normTabUrl = normalizeProductUrl(tabUrl);
-
-  for (let i = 0; i < 3; i++) {
-    const inQueueUrls = new Set();
-    const navigationLock = new Set([normMonitorUrl]);
-    applyNavFailed(navigationLock, inQueueUrls, { type: 'SAMS_NAV_FAILED', url: monitorProductUrl });
-    assert.equal(
-      inQueueUrls.size,
-      0,
-      `sc4-repeated-nav-failed cycle ${i + 1}: must not arm inQueueUrls`
-    );
-    assert.ok(
-      !navigationLock.has(normMonitorUrl),
-      `sc4-repeated-nav-failed cycle ${i + 1}: must clear navigationLock`
-    );
-    assert.ok(
-      !pollWouldSkipNavigation(normMonitorUrl, inQueueUrls, navigationLock),
-      `sc4-repeated-nav-failed cycle ${i + 1}: allows poll retry (no sacred lock)`
-    );
-    assert.notEqual(
-      normMonitorUrl,
-      normTabUrl,
-      `sc4-repeated-nav-failed cycle ${i + 1}: monitor productUrl must differ from tab URL`
-    );
-    assert.ok(
-      !inQueueUrls.has(normTabUrl),
-      `sc4-repeated-nav-failed cycle ${i + 1}: tab URL must not be sacred lock key`
-    );
-  }
-
-  const wmSacredLock = new Set([normMonitorUrl]);
-  assert.ok(
-    pollWouldSkipNavigation(normMonitorUrl, wmSacredLock, new Set()),
-    'sc4-repeated-nav-failed: contrast WM-5 — sacred lock would block poll; SC-4 checkout SPA timeout does not arm it'
+  assertSc4CrossPageRepeatedNavFailedScenario(
+    'https://www.samsclub.com/p/mock-checkout-spa-stall/793',
+    'https://www.samsclub.com/checkout/spa-stall',
+    label,
+    'SC-4 checkout SPA timeout does not arm it'
   );
 }
 
