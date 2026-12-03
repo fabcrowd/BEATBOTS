@@ -273,7 +273,7 @@ export const FIXTURE_E2E_ROUTES = [
   {
     host: 'www.target.com',
     path: '/p/-/A-77777777',
-    file: MOCK_URLS.targetProduct,
+    file: MOCK_URLS.targetProductNoAtc,
     initLog: '[TCH] init',
     journey: 'TGT-4',
     invariants: [],

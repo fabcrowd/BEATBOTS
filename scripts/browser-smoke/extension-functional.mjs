@@ -4317,6 +4317,24 @@ function assertTgtCheckoutSpaCrossFixtureMarker(label) {
   );
 }
 
+function assertTgtCheckoutSpaFixtureMarker(label) {
+  const checkoutSpaFixture = fs.readFileSync(
+    path.resolve(__dirname, 'fixtures/target-checkout-spa-timeout.html'),
+    'utf8'
+  );
+  assert.match(
+    checkoutSpaFixture,
+    /data-tch-fixture="target-checkout-spa-timeout"/,
+    `${label}: same-page checkout SPA stall fixture marker`
+  );
+}
+
+function assertTgtCheckoutSpaPollRecoveryRearmSource(label) {
+  assertTgtCheckoutSpaFixtureMarker(label);
+  assertTgt4CheckoutSpaTimeoutSource();
+  assertTgtPollRecoveryRearmSource();
+}
+
 function assertTgtCheckoutSpaCrossPollRecoveryRearmSource(label) {
   assertTgtCheckoutSpaCrossFixtureMarker(label);
   assertTgt4CheckoutSpaTimeoutSource();
@@ -4867,7 +4885,8 @@ function runTgtCartCrossPollRecoveryRearmOfflineTests() {
  * FIX-3 parity for tgt-poll-recovery-rearm on checkout SPA stall timeout named tags.
  */
 function runTgtCheckoutSpaPollRecoveryRearmOfflineTests() {
-  assertTgtPollRecoveryRearmSource();
+  const label = 'tgt-poll-recovery-rearm';
+  assertTgtCheckoutSpaPollRecoveryRearmSource(label);
   assertTgtPollRecoveryRearm(
     'https://www.target.com/p/mock-checkout-spa-stall/794',
     'https://www.target.com/p/-/A-77777777',
