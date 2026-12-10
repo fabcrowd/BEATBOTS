@@ -186,7 +186,7 @@ async function handleSignInPage(settings, opts = {}) {
   }
   try {
   // Detect Target's login inputs (standalone page or checkout auth gate modal).
-  const { emailInput, passInput, submitBtn } = findVisibleSignInInputs();
+  let { emailInput, passInput, submitBtn } = findVisibleSignInInputs();
 
   if (getPageType() === 'checkout') {
     if (isCheckoutSignedInConfirm()) {
@@ -196,7 +196,8 @@ async function handleSignInPage(settings, opts = {}) {
     if (isCheckoutPasswordOnlyReauth() && passInput) {
       console.log('[TCH] auto sign-in: checkout password-only re-auth');
       try { sessionStorage.removeItem(SIGNIN_EMAIL_STEP_KEY); } catch {}
-      const loginBtn = document.querySelector('button#login, [data-test="account-signin-button"]') || submitBtn;
+      const authRoot = getCheckoutAuthRoot() || document;
+      const loginBtn = authRoot.querySelector('button#login, [data-test="account-signin-button"]') || submitBtn;
       if (!loginBtn) return;
       await sleep(300);
       await signInClickAndType(passInput, settings.targetPassword);
@@ -204,11 +205,6 @@ async function handleSignInPage(settings, opts = {}) {
       await signInCdpClick(loginBtn);
       return;
     }
-  }
-
-  if (!submitBtn) {
-    console.log('[TCH] auto sign-in: no submit button found — will wait for DOM');
-    return;
   }
 
   let emailStepDone = false;
@@ -231,6 +227,11 @@ async function handleSignInPage(settings, opts = {}) {
   if (emailStepDone && !passInput) {
     console.log('[TCH] auto sign-in: email already submitted — waiting for password step');
     await waitForSignInPasswordStep(settings, 25000);
+    return;
+  }
+
+  if (!submitBtn) {
+    console.log('[TCH] auto sign-in: no submit button found — will wait for DOM');
     return;
   }
 

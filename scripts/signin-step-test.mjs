@@ -94,6 +94,25 @@ assert(!S.shouldRetryCheckoutPending({ step: 'signin', lastAttemptMs: 0, nowMs: 
 assert(!S.shouldRetryCheckoutPending({ step: 'shipping', lastAttemptMs: 0, nowMs: 5000, retryCount: 0 }), 'no retry on shipping');
 assert(!S.shouldRetryCheckoutPending({ step: 'signin', lastAttemptMs: 0, nowMs: 5000, retryCount: 0, signInInFlight: true }), 'no retry while sign-in in flight');
 
+const contentPath = path.join(__dirname, '../target-checkout-helper/content.js');
+const contentSrc = fs.readFileSync(contentPath, 'utf8');
+assert(
+  /let\s*\{\s*emailInput,\s*passInput,\s*submitBtn\s*\}\s*=\s*findVisibleSignInInputs\(\)/.test(contentSrc),
+  'handleSignInPage uses let destructuring so checkout email fallback can reassign emailInput'
+);
+assert(
+  !/const\s*\{\s*emailInput,\s*passInput,\s*submitBtn\s*\}\s*=\s*findVisibleSignInInputs\(\)/.test(contentSrc),
+  'handleSignInPage must not const-bind emailInput before checkout fallback reassignment'
+);
+const handleSignInBlock = contentSrc.slice(
+  contentSrc.indexOf('async function handleSignInPage'),
+  contentSrc.indexOf('// CDP helpers used by handleSignInPage')
+);
+const fallbackIdx = handleSignInBlock.indexOf('if (!emailInput && getPageType() === \'checkout\')');
+const submitEarlyIdx = handleSignInBlock.indexOf('if (!submitBtn) {');
+assert(fallbackIdx >= 0 && submitEarlyIdx >= 0 && fallbackIdx < submitEarlyIdx,
+  'checkout email-input fallback must run before the early return when submitBtn is missing');
+
 if (process.exitCode === 1) {
   console.error('\nSign-in step tests failed.');
   process.exit(1);
