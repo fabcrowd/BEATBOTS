@@ -23,7 +23,7 @@ let extensionContext = { extensionId: null, timeout: 60000 };
 /** Poll-recovery rearm: arm → NAV_FAILED clears lock → re-arm. Wait past notifyTargetTabsMonitorChanged re-ping (4200ms) + fixture ATC fail-safe. */
 const POLL_RECOVERY_ARM_WAIT_MS = 5500;
 const POLL_RECOVERY_STATUS_CYCLES = 56;
-const POLL_RECOVERY_STATUS_INTERVAL_MS = 500;
+const POLL_RECOVERY_STATUS_INTERVAL_MS = 250;
 
 function normalizeProductUrl(url) {
   try {
@@ -100,6 +100,27 @@ async function sendBgFireAndForget(page, msg) {
     } catch (_) {}
   }, msg);
   await new Promise((r) => setTimeout(r, 150));
+}
+
+/** START_MONITOR opens inactive tabs — foreground so fixture ATC fail-safe timers are not background-throttled. */
+async function focusMonitorProductTab(page, monitorUrl) {
+  let pathNeedle;
+  try {
+    pathNeedle = new URL(monitorUrl).pathname;
+  } catch {
+    return;
+  }
+  const pages = await page.browser().pages();
+  for (const p of pages) {
+    try {
+      if (p.url().includes(pathNeedle)) {
+        await p.bringToFront();
+        return;
+      }
+    } catch {
+      /* tab closed */
+    }
+  }
 }
 
 async function setStorage(popup, data) {
@@ -2993,6 +3014,7 @@ async function assertRouteInvariants(popup, route, logs, page, port) {
       walmartSkipMonitoring: true,
       errorRetryDelayMs: 500,
     });
+    await focusMonitorProductTab(page, monitorUrl);
 
     // Match wm4/wm6 poll-recovery: allow monitor tab + content script to load before sampling.
     await new Promise((r) => setTimeout(r, POLL_RECOVERY_ARM_WAIT_MS));
@@ -3092,6 +3114,7 @@ async function assertRouteInvariants(popup, route, logs, page, port) {
       walmartSkipMonitoring: true,
       errorRetryDelayMs: 500,
     });
+    await focusMonitorProductTab(page, monitorUrl);
 
     await new Promise((r) => setTimeout(r, POLL_RECOVERY_ARM_WAIT_MS));
 
