@@ -1487,6 +1487,8 @@ let reviewStepInFlight = false;
 let reviewStepInFlightKey = '';
 /** Prevents concurrent handleSignInPage from checkout pending retries during email→password transition. */
 let autoSignInInFlight = false;
+/** Blocks shipping/payment while guest checkout or auto sign-in pending actions are in flight. */
+let checkoutPendingActionsInFlight = false;
 
 function markCheckoutFlow(step) {
   if (checkoutFlowStart === null) {
@@ -1526,6 +1528,9 @@ const PENDING_RETRY_INTERVAL_MS = 3000;
 const PENDING_MAX_RETRIES = 15;
 
 async function runCheckoutPendingActions(settings, step, options = {}) {
+  if (checkoutPendingActionsInFlight) return;
+  checkoutPendingActionsInFlight = true;
+  try {
   console.log('[TCH] checkout pending:', step, '— waiting for shipping/payment (no reload)');
   const hasCredentials = !!(settings.autoSignIn && settings.targetEmail && settings.targetPassword);
   let alreadyTried = false;
@@ -1565,6 +1570,9 @@ async function runCheckoutPendingActions(settings, step, options = {}) {
     await handleSignInPage(settings);
   } else if (step === 'signin' && !hasCredentials && !attemptGuest && !options.silent) {
     showToast('Sign in if you see a prompt — this tab will not auto-refresh. We continue when forms load.', 'persistent');
+  }
+  } finally {
+    checkoutPendingActionsInFlight = false;
   }
 }
 
@@ -1613,6 +1621,8 @@ function watchForCheckoutStep(settings, options = {}) {
       }
       return;
     }
+    if (autoSignInInFlight || checkoutPendingActionsInFlight) return;
+    if (getPageType() === 'checkout' && hasCheckoutAuthGate()) return;
     try { sessionStorage.removeItem(GUEST_CHECKOUT_ATTEMPT_KEY); } catch {}
     try { sessionStorage.removeItem(SIGNIN_EMAIL_STEP_KEY); } catch {}
     handled = true;
