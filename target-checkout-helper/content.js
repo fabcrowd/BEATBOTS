@@ -2337,22 +2337,22 @@ async function handleMonitoredATC(monitor, product) {
 
       if (settings.useSavedPayment) {
         // With saved payment: click "View Cart & Check Out" from the ATC modal for fastest path.
-        let cartConfirmed = false;
         try {
           const viewCartBtn = await waitForAny([{ sel: SEL.viewCart }], 2500);
           setNavigationMark('product_to_checkout');
           await debuggerClick(viewCartBtn);
-          cartConfirmed = true;
+          showToast(`Monitor: Added! → checkout (${currentCount + 1}/${product.qty})`, 'success');
+          console.log('[TCH] monitor ATC (saved): view cart — confirming success');
+          chrome.runtime.sendMessage({ type: 'ATC_SUCCESS', url: normUrl }).catch(() => {});
         } catch {
-          // Modal didn't appear; navigate to checkout directly.
+          // Modal didn't appear — defer ATC_SUCCESS until checkout loads (same as Buy It Now).
           setNavigationMark('product_to_checkout');
           await maybeApplyHarvestedSession(settings);
+          try { sessionStorage.setItem(MONITOR_BIN_PENDING_KEY, normUrl); } catch {}
+          showToast(`Monitor: Added? → checkout (${currentCount + 1}/${product.qty})…`, 'persistent');
+          console.log('[TCH] monitor ATC (saved): no view-cart modal — defer success until checkout');
           window.location.href = 'https://www.target.com/checkout';
-          cartConfirmed = true;
         }
-        showToast(`Monitor: Added! → checkout (${currentCount + 1}/${product.qty})`, 'success');
-        console.log(`[TCH] monitor ATC (saved): navigating to checkout`);
-        chrome.runtime.sendMessage({ type: 'ATC_SUCCESS', url: normUrl }).catch(() => {});
         return;
       }
 
