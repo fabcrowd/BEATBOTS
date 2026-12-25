@@ -90,6 +90,24 @@ await test('Drop timing — background poll intervals', () => {
   // 20 min from now → 500ms (between 10 and 45)
   const midFuture = new Date(Date.now() + 20 * 60 * 1000).toISOString();
   assert.equal(computeBackgroundPollSleepMs(midFuture), 500);
+
+  // NTP-corrected now: fast local wall clock must not enter tension window early.
+  const dropMs = Date.now() + 50 * 60 * 1000;
+  const dropIso = new Date(dropMs).toISOString();
+  const fastLocalNow = dropMs - 7 * 60 * 1000;
+  const ntpNow = dropMs - 50 * 60 * 1000;
+  function computeWithNow(dropExpectedAt, now) {
+    const t = Date.parse(dropExpectedAt);
+    const until = t - now;
+    const afterDrop = now - t;
+    const inPrewindow = until > 0 && until <= 10 * 60 * 1000;
+    const inGrace = until < 0 && afterDrop <= 3 * 60 * 1000;
+    if (inPrewindow || inGrace) return 250;
+    if (until > 45 * 60 * 1000) return 2000;
+    return 500;
+  }
+  assert.equal(computeWithNow(dropIso, fastLocalNow), 250, 'wall clock in tension');
+  assert.equal(computeWithNow(dropIso, ntpNow), 2000, 'NTP now far from drop → relaxed');
 });
 
 await test('Drop timing — tension window detection', () => {

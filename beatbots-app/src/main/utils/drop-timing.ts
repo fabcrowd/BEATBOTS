@@ -7,13 +7,18 @@ export interface DropMonitor {
 
 const MIN_BASE_SEC = 0.25
 
+/** NTP-corrected time for drop windows; optional override for tests. */
+function resolveDropNowMs(nowMs?: number): number {
+  return typeof nowMs === 'number' && Number.isFinite(nowMs) ? nowMs : adjustedNow()
+}
+
 /** Background poll sleep interval in ms (shorter = more responsive to stock) */
-export function computeBackgroundPollSleepMs(monitor: DropMonitor): number {
+export function computeBackgroundPollSleepMs(monitor: DropMonitor, nowMs?: number): number {
   const base = 500
   const t = parseDrop(monitor)
   if (t === null) return base
 
-  const now = Date.now()
+  const now = resolveDropNowMs(nowMs)
   const until = t - now
   const afterDrop = now - t
   const inPrewindow = until > 0 && until <= 10 * 60 * 1000
@@ -25,12 +30,12 @@ export function computeBackgroundPollSleepMs(monitor: DropMonitor): number {
 }
 
 /** Drop-aware poll interval in seconds for per-product checks */
-export function getDropAwarePollSeconds(monitor: DropMonitor, baseSec: number): number {
+export function getDropAwarePollSeconds(monitor: DropMonitor, baseSec: number, nowMs?: number): number {
   const b = Math.max(MIN_BASE_SEC, Number(baseSec) || 1)
   const t = parseDrop(monitor)
   if (t === null) return b
 
-  const now = Date.now()
+  const now = resolveDropNowMs(nowMs)
   const until = t - now
   const afterDrop = now - t
   const inPrewindow = until > 0 && until <= 10 * 60 * 1000
@@ -42,21 +47,21 @@ export function getDropAwarePollSeconds(monitor: DropMonitor, baseSec: number): 
 }
 
 /** Whether we're currently inside the drop tension window (10 min pre / 3 min post) */
-export function isInDropTensionWindow(monitor: DropMonitor): boolean {
+export function isInDropTensionWindow(monitor: DropMonitor, nowMs?: number): boolean {
   const t = parseDrop(monitor)
   if (t === null) return false
-  const now = Date.now()
+  const now = resolveDropNowMs(nowMs)
   const until = t - now
   const afterDrop = now - t
   return (until > 0 && until <= 10 * 60 * 1000) || (until < 0 && afterDrop <= 3 * 60 * 1000)
 }
 
 /** Harvest keepalive minimum interval in ms */
-export function getHarvestKeepaliveMinIntervalMs(monitor: DropMonitor): number {
+export function getHarvestKeepaliveMinIntervalMs(monitor: DropMonitor, nowMs?: number): number {
   const t = parseDrop(monitor)
   if (t === null) return 5 * 60 * 1000
 
-  const now = Date.now()
+  const now = resolveDropNowMs(nowMs)
   const until = t - now
   const afterDrop = now - t
   const inPrewindow = until > 0 && until <= 10 * 60 * 1000
@@ -70,11 +75,11 @@ export function getHarvestKeepaliveMinIntervalMs(monitor: DropMonitor): number {
 }
 
 /** Same-URL harvest burst dedup window in ms */
-export function getHarvestBurstSameUrlDedupMs(monitor: DropMonitor): number {
+export function getHarvestBurstSameUrlDedupMs(monitor: DropMonitor, nowMs?: number): number {
   const t = parseDrop(monitor)
   if (t === null) return 120_000
 
-  const now = Date.now()
+  const now = resolveDropNowMs(nowMs)
   const until = t - now
   const afterDrop = now - t
   const inPrewindow = until > 0 && until <= 10 * 60 * 1000
@@ -86,10 +91,10 @@ export function getHarvestBurstSameUrlDedupMs(monitor: DropMonitor): number {
 }
 
 /** Format a countdown string for UI display */
-export function formatDropCountdown(monitor: DropMonitor): string {
+export function formatDropCountdown(monitor: DropMonitor, nowMs?: number): string {
   const t = parseDrop(monitor)
   if (t === null) return ''
-  const now = Date.now()
+  const now = resolveDropNowMs(nowMs)
   const until = t - now
   if (until <= 0 && t - now > -3 * 60 * 1000) return 'In drop window — fast polling'
   if (until <= 0) return 'Drop passed'
